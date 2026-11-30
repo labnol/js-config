@@ -1,5 +1,5 @@
+import react from '@eslint-react/eslint-plugin';
 import prettier from 'eslint-config-prettier/flat';
-import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import { reactRefresh } from 'eslint-plugin-react-refresh';
 import globals from 'globals';
@@ -7,18 +7,27 @@ import globals from 'globals';
 import { base, JS_FILES } from './base.js';
 import { REACT_RULES } from './react-rules.js';
 
+// Keep the official Hooks and Compiler rules as the single source for overlapping checks.
+const hooksRules = new Set(Object.keys(reactHooks.configs.flat.recommended.rules).map((rule) => rule.split('/')[1]));
+const recommendedRules = Object.fromEntries(
+  Object.entries(react.configs.recommended.rules).filter(([rule]) => !hooksRules.has(rule.split('/')[1]))
+);
+
 export default [
   ...base,
-  react.configs.flat.recommended,
-  react.configs.flat['jsx-runtime'],
-  // 'detect' crashes eslint-plugin-react 7.x on ESLint 10 (context.getFilename was removed).
-  // No `files` here: the React rules also run on JSON files and warn when the version is missing.
-  { settings: { react: { version: '19' } } },
-  { files: JS_FILES, ...reactHooks.configs.flat.recommended },
   {
+    ...react.configs.recommended,
+    name: '@labnol/react/recommended',
+    files: JS_FILES,
+    rules: recommendedRules,
+    settings: { 'react-x': { version: '19' } },
+  },
+  { ...reactHooks.configs.flat.recommended, name: '@labnol/react/hooks', files: JS_FILES },
+  {
+    name: '@labnol/react',
     files: JS_FILES,
     plugins: { 'react-refresh': reactRefresh.plugin },
-    languageOptions: { globals: { ...globals.browser, google: 'readonly', process: 'readonly' } },
+    languageOptions: { globals: { ...globals.browser, google: 'readonly' } },
     rules: REACT_RULES,
   },
   // Must be last: turns off stylistic rules that conflict with Prettier

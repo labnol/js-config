@@ -5,8 +5,8 @@
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-googleappsscript": "^1.0.5",
     "eslint-plugin-import-x": "^4.18.1",
     "eslint-plugin-jsonc": "^3.4.2",
@@ -16,10 +16,11 @@
   },
   "description": "Shareable ESLint flat config and Prettier config for Google Apps Script, Node.js and React projects, ready for ESLint 10, Vite and Tailwind CSS",
   "devDependencies": {
-    "eslint-plugin-react": "^7.37.5",
+    "@eslint-react/eslint-plugin": "^5.30.7",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
-    "prettier-plugin-tailwindcss": "^0.8.1"
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "^6.0.3"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
@@ -57,19 +58,14 @@
   ],
   "license": "MIT",
   "name": "@labnol/js-config",
-  "overrides": {
-    "eslint-plugin-react": {
-      "eslint": "^10"
-    }
-  },
   "peerDependencies": {
-    "eslint-plugin-react": "^7.37.5",
+    "@eslint-react/eslint-plugin": "^5.30.7",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "prettier-plugin-tailwindcss": ">=0.6.0"
   },
   "peerDependenciesMeta": {
-    "eslint-plugin-react": {
+    "@eslint-react/eslint-plugin": {
       "optional": true
     },
     "eslint-plugin-react-hooks": {
@@ -95,8 +91,10 @@
     "lint": "eslint .",
     "postversion": "git push --follow-tags",
     "preversion": "npm test && npm run lint",
-    "test": "node --test"
+    "test": "node --test",
+    "format:check": "prettier --check .",
+    "test:consumer": "node scripts/consumer-smoke.js"
   },
   "type": "module",
-  "version": "2.0.1"
+  "version": "3.0.0"
 }

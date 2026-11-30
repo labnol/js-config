@@ -10,13 +10,14 @@ export const JS_FILES = ['**/*.{js,jsx,mjs,cjs}'];
 
 // Common setup each preset builds on. Presets add their own globals and end with prettier.
 export const base = [
-  { ignores: ['**/dist/**', '**/build/**', '**/package-lock.json'] },
+  { name: '@labnol/ignores', ignores: ['**/dist/**', '**/build/**', '**/node_modules/**', '**/package-lock.json'] },
   js.configs.recommended,
   importX.flatConfigs.recommended,
   {
+    name: '@labnol/javascript',
     files: JS_FILES,
     plugins: { 'simple-import-sort': simpleImportSort },
-    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+    languageOptions: { ecmaVersion: 'latest' },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: RULES,
   },
@@ -24,6 +25,7 @@ export const base = [
   ...jsoncConfigs['flat/recommended-with-jsonc'],
   {
     files: ['**/*.json', '**/*.jsonc'],
+    name: '@labnol/json',
     rules: { 'jsonc/no-comments': 'off' },
   },
   // Key order in these files is a convention, so leave it alone
@@ -37,12 +39,14 @@ export const base = [
       '**/.clasp.json',
       '**/.vscode/*.json',
     ],
+    name: '@labnol/json-key-order',
     rules: { 'jsonc/sort-keys': 'error' },
   },
 
   // Build and tool configs run in Node, may import devDependencies and must default-export
   {
-    files: ['*.config.js', '*.config.mjs'],
+    name: '@labnol/tooling',
+    files: ['**/*.config.{js,mjs,cjs}'],
     languageOptions: { globals: globals.node },
     rules: {
       'import-x/no-default-export': 'off',

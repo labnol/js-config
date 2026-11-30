@@ -6,6 +6,7 @@ import { base, JS_FILES } from './base.js';
 export default [
   ...base,
   {
+    name: '@labnol/node',
     files: JS_FILES,
     languageOptions: { globals: globals.node },
     rules: { 'import-x/no-cycle': 'warn' },

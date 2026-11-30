@@ -6,6 +6,7 @@ import { base, JS_FILES } from './base.js';
 export default [
   ...base,
   {
+    name: '@labnol/appsscript',
     files: JS_FILES,
     languageOptions: {
       // No Node globals: Apps Script has no process, Buffer, fetch or setTimeout

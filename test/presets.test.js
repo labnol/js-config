@@ -36,6 +36,18 @@ export { run };
 `;
 
 describe('shared rules', () => {
+  it('ignores generated files and lockfiles in nested projects', async () => {
+    const eslint = new ESLint({ overrideConfig: nodeConfig, overrideConfigFile: true });
+
+    for (const path of [
+      'packages/web/dist/index.js',
+      'packages/web/build/index.js',
+      'packages/web/package-lock.json',
+    ]) {
+      assert.equal(await eslint.isPathIgnored(path), true, path);
+    }
+  });
+
   it('allows array index access and hoisted function declarations', async () => {
     const result = await lint(nodeConfig, VALID_SCRIPT, 'src/example.js');
 
@@ -187,6 +199,12 @@ export { readFile, writeFile };
 });
 
 describe('node preset', () => {
+  it('parses CommonJS files with top-level returns', async () => {
+    const result = await lint(nodeConfig, 'if (process.env.SKIP) return;\nmodule.exports = {};\n', 'src/example.cjs');
+
+    assert.deepEqual(errorRules(result), []);
+  });
+
   it('accepts Node globals', async () => {
     const result = await lint(nodeConfig, 'const mode = process.env.NODE_ENV;\nexport { mode };\n', 'src/example.js');
 
@@ -195,6 +213,37 @@ describe('node preset', () => {
 });
 
 describe('Apps Script preset', () => {
+  it('rejects Node-only globals in Apps Script source', async () => {
+    const result = await lint(appsScript, 'process.exit(1);\nBuffer.from("test");\n', 'Code.js');
+
+    assert.equal(result.messages.filter((message) => message.ruleId === 'no-undef').length, 2);
+  });
+
+  it('accepts Node globals in nested build configs', async () => {
+    const result = await lint(appsScript, 'export default { mode: process.env.NODE_ENV };\n', 'tools/vite.config.js');
+
+    assert.deepEqual(errorRules(result), []);
+  });
+
+  it('supports explicitly exported script entry points and still catches unused locals', async () => {
+    const config = [...appsScript, { files: ['Code.js'], languageOptions: { sourceType: 'script' } }];
+    const code = `/* exported onOpen, doGet */
+function onOpen() {
+  SpreadsheetApp.getUi();
+}
+function doGet() {
+  const unused = 1;
+  return HtmlService.createHtmlOutput('Hello');
+}
+`;
+    const result = await lint(config, code, 'Code.js');
+    const unused = result.messages.filter((message) => message.ruleId === 'no-unused-vars');
+
+    assert.equal(unused.length, 1);
+    assert.match(unused[0].message, /'unused'/);
+    assert.deepEqual(errorRules(result), ['no-unused-vars']);
+  });
+
   it('accepts Apps Script, google, and OAuth globals', async () => {
     const code = `const title = SpreadsheetApp.getActiveSpreadsheet().getName();
 const service = OAuth2.createService(title);
@@ -249,6 +298,75 @@ export { service };
 });
 
 describe('React preset', () => {
+  it('rejects Node-only globals in browser source', async () => {
+    const result = await lint(react, 'export const mode = process.env.NODE_ENV;\n', 'src/environment.js');
+
+    assert.ok(errorRules(result).includes('no-undef'));
+  });
+
+  it('reports missing JSX keys', async () => {
+    const code = `const Items = ({ values }) => <ul>{values.map((value) => <li>{value}</li>)}</ul>;
+export default Items;
+`;
+    const result = await lint(react, code, 'src/Items.jsx');
+
+    assert.ok(errorRules(result).includes('@eslint-react/no-missing-key'));
+  });
+
+  it('reports conditional Hooks through the official Hooks plugin only', async () => {
+    const code = `import { useState } from 'react';
+
+const Button = ({ enabled }) => {
+  if (enabled) {
+    useState(0);
+  }
+  return <button type="button">Save</button>;
+};
+export default Button;
+`;
+    const result = await lint(react, code, 'src/Button.jsx');
+
+    assert.ok(errorRules(result).includes('react-hooks/rules-of-hooks'));
+    assert.equal(
+      result.messages.some((message) => message.ruleId === '@eslint-react/rules-of-hooks'),
+      false
+    );
+  });
+
+  it('warns about buttons without an explicit type', async () => {
+    const result = await lint(
+      react,
+      'const Button = () => <button>Save</button>;\nexport default Button;\n',
+      'src/Button.jsx'
+    );
+
+    assert.ok(
+      result.messages.some(
+        (message) => message.ruleId === '@eslint-react/dom-no-missing-button-type' && message.severity === 1
+      )
+    );
+  });
+
+  it('does not apply React rules or settings to JSON', async () => {
+    const eslint = new ESLint({ overrideConfig: react, overrideConfigFile: true });
+    const config = await eslint.calculateConfigForFile('data.json');
+    const reactRules = Object.entries(config.rules)
+      .filter(([rule, [severity]]) => severity > 0 && /^(?:react(?:-|\/)|@eslint-react\/)/u.test(rule))
+      .map(([rule]) => rule);
+
+    assert.deepEqual(reactRules, []);
+    assert.equal(config.settings?.react, undefined);
+    assert.equal(config.settings?.['react-x'], undefined);
+
+    const result = await lint(react, '{ "b": 1, "a": 2 }\n', 'data.json');
+
+    assert.ok(errorRules(result).includes('jsonc/sort-keys'));
+    assert.equal(
+      result.messages.some((message) => message.fatal),
+      false
+    );
+  });
+
   it('accepts an arrow function component', async () => {
     const code = `const Button = () => <button type="button">Save</button>;
 
@@ -259,7 +377,7 @@ export default Button;
     assert.deepEqual(errorRules(result), []);
   });
 
-  it('requires arrow function components', async () => {
+  it('accepts function declaration components', async () => {
     const code = `function Button() {
   return <button type="button">Save</button>;
 }
@@ -268,7 +386,7 @@ export default Button;
 `;
     const result = await lint(react, code, 'src/Button.jsx');
 
-    assert.ok(errorRules(result).includes('react/function-component-definition'));
+    assert.deepEqual(errorRules(result), []);
   });
 
   it('accepts the google global', async () => {

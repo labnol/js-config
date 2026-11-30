@@ -9,20 +9,8 @@ export const REACT_RULES = {
   'react-hooks/set-state-in-effect': 'warn',
   'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
   // A <button> without a type submits the surrounding form
-  'react/button-has-type': 'warn',
-  'react/function-component-definition': [
-    'error',
-    { namedComponents: 'arrow-function', unnamedComponents: 'arrow-function' },
-  ],
-  'react/hook-use-state': 'warn',
-  'react/jsx-boolean-value': 'error',
-  'react/jsx-curly-brace-presence': 'error',
-  'react/jsx-key': ['error', { checkFragmentShorthand: true }],
-  'react/jsx-no-constructed-context-values': 'warn',
-  'react/jsx-no-useless-fragment': 'warn',
-  'react/no-array-index-key': 'warn',
-  // A component defined inside another remounts and loses its state on every render
-  'react/no-unstable-nested-components': 'error',
-  'react/prop-types': 'off',
-  'react/self-closing-comp': 'error',
+  '@eslint-react/dom-no-missing-button-type': 'warn',
+  '@eslint-react/no-unstable-context-value': 'warn',
+  '@eslint-react/no-array-index-key': 'warn',
+  '@eslint-react/use-state': 'warn',
 };

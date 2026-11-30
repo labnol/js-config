@@ -28,25 +28,23 @@ Requires Node `^20.19.0`, `^22.13.0`, or `>=24`, the same range as ESLint 10.
 
 ### React Projects
 
-A React project also needs the React plugins. `eslint-plugin-react` 7.x does not list ESLint 10 as a peer dependency yet, so first tell npm to accept ESLint 10 for that one plugin. Add this to the project's `package.json`:
-
-```json
-"overrides": {
-  "eslint-plugin-react": { "eslint": "^10" }
-}
-```
-
-Then install the plugins. Add `prettier-plugin-tailwindcss` when the project uses Tailwind:
+A React project also needs the React plugins and the TypeScript runtime used by `@eslint-react/eslint-plugin` (even when your source is JavaScript):
 
 ```bash
-npm install -D eslint-plugin-react eslint-plugin-react-hooks eslint-plugin-react-refresh prettier-plugin-tailwindcss
+npm install -D @eslint-react/eslint-plugin eslint-plugin-react-hooks eslint-plugin-react-refresh typescript
 ```
 
-The override applies only to `eslint-plugin-react`, so npm still checks peer dependencies for everything else. If the project's `.npmrc` has `legacy-peer-deps=true` from an earlier setup, remove that line. Remove the override once `eslint-plugin-react` declares ESLint 10.
+For Tailwind class sorting, install its optional Prettier plugin separately:
+
+```bash
+npm install -D prettier-plugin-tailwindcss
+```
+
+No peer-dependency bypass is needed. Remove `legacy-peer-deps=true` from your project's `.npmrc` if you added it for an earlier version of this package.
 
 ## Set up ESLint
 
-Create `eslint.config.js` in the project root with one line:
+Create `eslint.config.mjs` in the project root with one line. The `.mjs` extension works in both CommonJS and ESM projects:
 
 ```js
 export { default } from '@labnol/js-config/eslint/appsscript';
@@ -78,15 +76,63 @@ export default [
 ];
 ```
 
-### React version
+### Apps Script Entry Points
 
-The React preset targets React 19. `eslint-plugin-react` 7.x crashes on ESLint 10 when the version is set to `detect` (`context.getFilename` was removed). For a React 18 app, set the version after the preset:
+The default Apps Script preset supports bundled ESM source. For files deployed directly to Apps Script, use script mode and declare functions called by triggers, custom menus, or `google.script.run` with an `exported` comment:
+
+```js
+import appsScript from '@labnol/js-config/eslint/appsscript';
+
+export default [...appsScript, { files: ['Code.js'], languageOptions: { sourceType: 'script' } }];
+```
+
+In `Code.js`:
+
+```js
+/* exported onOpen, doGet */
+function onOpen() {
+  SpreadsheetApp.getUi();
+}
+
+function doGet() {
+  return HtmlService.createHtmlOutput('Hello');
+}
+```
+
+List your own callable functions in the comment and adjust the file pattern to match your script files. Unused local variables and unlisted functions are still checked. The `exported` comment only applies in script mode; bundled modules should use normal JavaScript exports.
+
+Apps Script source has Apps Script globals, while `*.config.js`, `*.config.mjs`, and `*.config.cjs` files have Node globals. Node-only APIs such as `process` and `Buffer` are reported in Apps Script source.
+
+### React Version
+
+The React preset targets React 19. For a React 18 app, set the version after the preset:
 
 ```js
 import react from '@labnol/js-config/eslint/react';
 
-export default [...react, { settings: { react: { version: '18' } } }];
+export default [...react, { settings: { 'react-x': { version: '18' } } }];
 ```
+
+React rules apply to JavaScript and JSX files, leaving JSON to the JSON rules. Browser source does not include Node's `process` global; use Vite's `import.meta.env` for environment variables. Tool configuration files retain Node globals.
+
+### Migrating from 1.x or 2.x
+
+Version 3 replaces the React lint plugin and changes several rule names. Remove `eslint-plugin-react` from your project (`npm uninstall eslint-plugin-react`), replace it with `@eslint-react/eslint-plugin` and install `typescript` using the React install command above. Remove the old `eslint-plugin-react` entry from `overrides` if your project added it for ESLint 10 compatibility. The official Hooks, Compiler, and Fast Refresh plugins remain in use.
+
+Update project-specific overrides to the new rule names:
+
+| Previous rule                             | Replacement                                     |
+| ----------------------------------------- | ----------------------------------------------- |
+| `react/jsx-key`                           | `@eslint-react/no-missing-key`                  |
+| `react/no-array-index-key`                | `@eslint-react/no-array-index-key`              |
+| `react/no-unstable-nested-components`     | `@eslint-react/no-nested-component-definitions` |
+| `react/jsx-no-constructed-context-values` | `@eslint-react/no-unstable-context-value`       |
+| `react/hook-use-state`                    | `@eslint-react/use-state`                       |
+| `react/button-has-type`                   | `@eslint-react/dom-no-missing-button-type`      |
+
+The new recommended React checks differ from the old plugin's checks. Function declarations and arrow functions are both accepted as components. The old JSX style rules (boolean props, curly braces, fragments, and self-closing tags) are no longer enforced by this preset. Change React version overrides from `settings.react.version` to `settings['react-x'].version`.
+
+For projects upgrading from 1.x, the Apps Script preset rejects Node-only globals in application source. Mark directly deployed script entry points as described above. CommonJS `.cjs` files retain CommonJS parsing, including top-level returns.
 
 ## Set up Prettier
 
@@ -103,6 +149,20 @@ For a project that uses Tailwind, add `/tailwind` to the end. Prettier then also
 ```
 
 This needs `prettier-plugin-tailwindcss` in the project, which the [Install](#install) step covers.
+
+## Development Checks
+
+```bash
+npm ci
+npm test
+npm run lint
+npm run format:check
+npm run test:consumer -- npm
+```
+
+The consumer check packs the package, installs it outside the repository, and verifies all five public exports and CLI access. It checks a minimal install without optional plugins and a full install with React and Tailwind. It needs network access to install dependencies and removes its temporary projects afterward.
+
+Use `npm run test:consumer -- pnpm` or `npm run test:consumer -- yarn` to test pnpm or Yarn Classic. Install the corresponding package manager first. CI runs unit checks across Node 20.19, 22.13, 24, and 26, and consumer checks with npm, pnpm 10, and Yarn Classic on Node 24.
 
 ## Publish an Update
 
