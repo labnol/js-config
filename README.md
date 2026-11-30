@@ -1,84 +1,172 @@
-# @labnol/js-config
+# JavaScript ESLint and Prettier Config for Apps Script, Node.js, and React
 
-Shared ESLint and Prettier settings for Google Apps Script, Node and React projects. Pick the preset that matches your project and set up each tool with a single line.
+Shared ESLint and Prettier settings for your JavaScript, Google Apps Script, Node.js, and React projects:
 
-Built by [Amit Agarwal](https://www.labnol.org/about) for [Digital Inspiration](https://digitalinspiration.com/), where it is used in popular projects like [Mail Merge](https://digitalinspiration.com/mail-merge), [Document Studio](https://digitalinspiration.com/document-studio) and [labnol.org](https://www.labnol.org/).
+- **ESLint** finds code problems, such as unused variables and incorrect React Hooks.
+- **Prettier** formats your code, including spacing, quotes, and line breaks.
 
-## What's Included
+Created by [Amit Agarwal](https://x.com/labnol) for [Digital Inspiration](https://digitalinspiration.com/) and used in [Mail Merge](https://digitalinspiration.com/mail-merge), [Document Studio](https://digitalinspiration.com/document-studio), and [labnol.org](https://www.labnol.org/).
 
-| Preset              | Use it for                     | What it adds                                                                               |
-| ------------------- | ------------------------------ | ------------------------------------------------------------------------------------------ |
-| `eslint/appsscript` | Google Apps Script projects    | Apps Script globals such as `SpreadsheetApp`, plus `google.script.run` and OAuth libraries |
-| `eslint/node`       | Node.js projects               | Node globals and a warning for import cycles                                               |
-| `eslint/react`      | React apps built with Vite     | React, Hooks, React Compiler and Fast Refresh rules                                        |
-| `prettier`          | Any project                    | 120-character lines, single quotes, semicolons and LF line endings                         |
-| `prettier/tailwind` | Projects that use Tailwind CSS | The same style, plus sorted Tailwind classes                                               |
+## Quick Start
 
-Every ESLint preset is an ESLint 10 flat config. It requires `===`, blocks nested ternaries, `else` after `return` and reassigned parameters, and warns on default exports outside tool configs such as `vite.config.js`. It sorts imports, lints JSON files, sorts keys in JSON other than `package.json`, `appsscript.json`, `tsconfig*.json`, `jsconfig*.json`, `.clasp.json` and `.vscode/*.json`, and leaves formatting to Prettier.
+Run these commands in your project's root folder, where `package.json` lives.
 
-## Install
+### 1. Install the Package
 
 ```bash
 npm install -D @labnol/js-config
 ```
 
-This also installs ESLint, Prettier and the ESLint plugins the presets import, so remove them from the project's own `devDependencies`. npm links the `eslint` and `prettier` commands into the project, so `npm run lint` works without listing them. pnpm and Yarn don't, so with those, add `eslint` and `prettier` to the project too.
+ESLint and Prettier are included.
 
-Requires Node `^20.19.0`, `^22.13.0`, or `>=24`, the same range as ESLint 10.
-
-### React Projects
-
-A React project also needs the React plugins and the TypeScript runtime used by `@eslint-react/eslint-plugin` (even when your source is JavaScript):
+For a **React project**, also install the React plugins:
 
 ```bash
 npm install -D @eslint-react/eslint-plugin eslint-plugin-react-hooks eslint-plugin-react-refresh typescript
 ```
 
-For Tailwind class sorting, install its optional Prettier plugin separately:
+The React plugin needs TypeScript as a dependency even for JavaScript projects. This preset checks JavaScript and JSX; it does not add TypeScript (`.ts` or `.tsx`) linting.
+
+<details>
+<summary>Using pnpm or Yarn?</summary>
+
+With pnpm or Yarn, also list ESLint and Prettier so their commands are available in project scripts:
 
 ```bash
-npm install -D prettier-plugin-tailwindcss
+pnpm add -D @labnol/js-config eslint@^10 prettier@^3
 ```
 
-No peer-dependency bypass is needed. Remove `legacy-peer-deps=true` from your project's `.npmrc` if you added it for an earlier version of this package.
+```bash
+yarn add -D @labnol/js-config eslint@^10 prettier@^3
+```
 
-## Set up ESLint
+For React, install the extra plugins above with `pnpm add -D` or `yarn add -D` too.
 
-Create `eslint.config.mjs` in the project root with one line. The `.mjs` extension works in both CommonJS and ESM projects:
+</details>
+
+### 2. Choose an ESLint Preset
+
+Create `eslint.config.mjs` in your project's root folder. Choose **one** of the following snippets.
+
+**Google Apps Script:**
 
 ```js
 export { default } from '@labnol/js-config/eslint/appsscript';
 ```
 
-Change `appsscript` to `node` for a Node project or `react` for a React project.
-
-### Override a Rule
-
-To change a rule in one project, import the preset and add your overrides after it:
+**Node.js:**
 
 ```js
-import appsScript from '@labnol/js-config/eslint/appsscript';
-
-export default [...appsScript, { rules: { 'no-console': 'off' } }];
+export { default } from '@labnol/js-config/eslint/node';
 ```
 
-### Node Code in an Apps Script Project
-
-The Apps Script preset has no Node globals, because Apps Script has no `process`, `Buffer`, `fetch` or `setTimeout`. Tool configs such as `vite.config.js` still get them. For other code that runs in Node, such as tests, scripts or Cloud Functions, add the globals for those folders:
+**React with Vite:**
 
 ```js
-import appsScript from '@labnol/js-config/eslint/appsscript';
-import globals from 'globals';
-
-export default [
-  ...appsScript,
-  { files: ['scripts/**/*.js', '**/*.test.js'], languageOptions: { globals: globals.node } },
-];
+export { default } from '@labnol/js-config/eslint/react';
 ```
+
+The `.mjs` extension works in both CommonJS and ESM projects. If your project already has an ESLint config, update it or [extend the preset](#change-an-eslint-rule); keep a single ESLint config file.
+
+### 3. Set Up Prettier and Scripts
+
+Merge these fields into your existing `package.json`. Keep your other fields and scripts:
+
+```json
+{
+  "prettier": "@labnol/js-config/prettier",
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  }
+}
+```
+
+If you already have a Prettier config, use a single configuration location. To keep your existing options, [extend the shared Prettier config](#change-a-prettier-option).
+
+### 4. Check Your Code
+
+```bash
+npm run lint
+npm run format:check
+```
+
+These commands report problems without changing your files. To fix issues that the tools can handle automatically, run:
+
+```bash
+npm run lint:fix
+npm run format
+```
+
+Some lint problems need a manual edit. ESLint reports the file, line, and rule involved. Warnings do not fail the lint command by default; errors do.
+
+## What You Get
+
+| Preset              | What it adds                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `eslint/appsscript` | Apps Script globals such as `SpreadsheetApp`, plus `google`, `OAuth1`, and `OAuth2`                      |
+| `eslint/node`       | Node.js globals and warnings about circular imports                                                      |
+| `eslint/react`      | Browser globals, React checks, Hooks and Compiler checks, and Fast Refresh warnings                      |
+| `prettier`          | A 120-character line-width target, single quotes, semicolons, two-space indentation, and LF line endings |
+| `prettier/tailwind` | The same formatting, plus sorted Tailwind classes                                                        |
+
+All ESLint presets use ESLint 10 flat config. They check JavaScript (`.js`, `.mjs`, `.cjs`) and JSON (`.json`, `.jsonc`) files. The React preset also supports JSX (`.jsx`). They ignore generated `dist` and `build` folders and npm lockfiles, including in nested projects. HTML templates and `.gs` files are not included in ESLint checks; use JavaScript source files such as `Code.js` for Apps Script.
+
+The shared rules catch unused variables, require strict equality (`===`), and prevent nested ternaries and reassigned parameters. They sort imports and JSON keys, while leaving formatting to Prettier. Console calls and default exports produce warnings; default exports are allowed in tool config files.
+
+## Tailwind Class Sorting (Optional)
+
+This works with any project using Tailwind, including React projects. Install the optional plugin:
+
+```bash
+npm install -D prettier-plugin-tailwindcss
+```
+
+Change the `prettier` field in your `package.json` to:
+
+```json
+{
+  "prettier": "@labnol/js-config/prettier/tailwind"
+}
+```
+
+Keep the scripts from the quick start. `npm run format` will now sort Tailwind classes as well as format your code.
+
+## Customize the Settings
+
+### Change an ESLint Rule
+
+Import your chosen preset and put overrides **after** it. For example, to allow console calls in a Node.js project:
+
+```js
+import node from '@labnol/js-config/eslint/node';
+
+export default [...node, { rules: { 'no-console': 'off' } }];
+```
+
+Use the `appsscript` or `react` import path instead for those projects.
+
+### Change a Prettier Option
+
+Use `.prettierrc.mjs` instead of the `prettier` field in `package.json`. Move any existing Prettier options into this file and keep one Prettier configuration:
+
+```js
+import base from '@labnol/js-config/prettier' with { type: 'json' };
+
+export default { ...base, printWidth: 100 };
+```
+
+For Tailwind, import from `@labnol/js-config/prettier/tailwind` instead; that preset is JavaScript, so omit `with { type: 'json' }`.
+
+## Project-Specific Setup
 
 ### Apps Script Entry Points
 
-The default Apps Script preset supports bundled ESM source. For files deployed directly to Apps Script, use script mode and declare functions called by triggers, custom menus, or `google.script.run` with an `exported` comment:
+If your source uses a bundler, keep normal JavaScript exports. For `.js` files deployed directly to Apps Script, use script mode so ESLint can recognize functions called by triggers, custom menus, or `google.script.run`.
+
+In `eslint.config.mjs`:
 
 ```js
 import appsScript from '@labnol/js-config/eslint/appsscript';
@@ -86,7 +174,7 @@ import appsScript from '@labnol/js-config/eslint/appsscript';
 export default [...appsScript, { files: ['Code.js'], languageOptions: { sourceType: 'script' } }];
 ```
 
-In `Code.js`:
+In `Code.js`, list those functions in an `exported` comment:
 
 ```js
 /* exported onOpen, doGet */
@@ -99,13 +187,33 @@ function doGet() {
 }
 ```
 
-List your own callable functions in the comment and adjust the file pattern to match your script files. Unused local variables and unlisted functions are still checked. The `exported` comment only applies in script mode; bundled modules should use normal JavaScript exports.
+Adjust the file pattern and function names for your project. Unused local variables and unlisted functions are still checked. The `exported` comment only works in script mode.
 
-Apps Script source has Apps Script globals, while `*.config.js`, `*.config.mjs`, and `*.config.cjs` files have Node globals. Node-only APIs such as `process` and `Buffer` are reported in Apps Script source.
+### Node.js Code Inside an Apps Script Project
 
-### React Version
+Apps Script source has no Node.js globals such as `process`, `Buffer`, `fetch`, or `setTimeout`. Tool files matching `*.config.js`, `*.config.mjs`, or `*.config.cjs` get Node.js globals automatically, including in nested folders.
 
-The React preset targets React 19. For a React 18 app, set the version after the preset:
+For other files that run in Node.js, such as local scripts or tests, install `globals` directly:
+
+```bash
+npm install -D globals
+```
+
+Then add the relevant folders to your ESLint config:
+
+```js
+import appsScript from '@labnol/js-config/eslint/appsscript';
+import globals from 'globals';
+
+export default [
+  ...appsScript,
+  { files: ['scripts/**/*.js', '**/*.test.js'], languageOptions: { globals: globals.node } },
+];
+```
+
+### React Versions and Environment Variables
+
+The React preset targets React 19. For React 18, override the version in `eslint.config.mjs`:
 
 ```js
 import react from '@labnol/js-config/eslint/react';
@@ -113,69 +221,8 @@ import react from '@labnol/js-config/eslint/react';
 export default [...react, { settings: { 'react-x': { version: '18' } } }];
 ```
 
-React rules apply to JavaScript and JSX files, leaving JSON to the JSON rules. Browser source does not include Node's `process` global; use Vite's `import.meta.env` for environment variables. Tool configuration files retain Node globals.
+Browser source does not include Node.js's `process` global. In a Vite app, use `import.meta.env` for environment variables. Tool config files retain Node.js globals.
 
-### Migrating from 1.x or 2.x
+## Contributing
 
-Version 3 replaces the React lint plugin and changes several rule names. Remove `eslint-plugin-react` from your project (`npm uninstall eslint-plugin-react`), replace it with `@eslint-react/eslint-plugin` and install `typescript` using the React install command above. Remove the old `eslint-plugin-react` entry from `overrides` if your project added it for ESLint 10 compatibility. The official Hooks, Compiler, and Fast Refresh plugins remain in use.
-
-Update project-specific overrides to the new rule names:
-
-| Previous rule                             | Replacement                                     |
-| ----------------------------------------- | ----------------------------------------------- |
-| `react/jsx-key`                           | `@eslint-react/no-missing-key`                  |
-| `react/no-array-index-key`                | `@eslint-react/no-array-index-key`              |
-| `react/no-unstable-nested-components`     | `@eslint-react/no-nested-component-definitions` |
-| `react/jsx-no-constructed-context-values` | `@eslint-react/no-unstable-context-value`       |
-| `react/hook-use-state`                    | `@eslint-react/use-state`                       |
-| `react/button-has-type`                   | `@eslint-react/dom-no-missing-button-type`      |
-
-The new recommended React checks differ from the old plugin's checks. Function declarations and arrow functions are both accepted as components. The old JSX style rules (boolean props, curly braces, fragments, and self-closing tags) are no longer enforced by this preset. Change React version overrides from `settings.react.version` to `settings['react-x'].version`.
-
-For projects upgrading from 1.x, the Apps Script preset rejects Node-only globals in application source. Mark directly deployed script entry points as described above. CommonJS `.cjs` files retain CommonJS parsing, including top-level returns.
-
-## Set up Prettier
-
-Delete the project's `.prettierrc` and add one line to `package.json`:
-
-```json
-"prettier": "@labnol/js-config/prettier"
-```
-
-For a project that uses Tailwind, add `/tailwind` to the end. Prettier then also sorts the Tailwind classes in your markup:
-
-```json
-"prettier": "@labnol/js-config/prettier/tailwind"
-```
-
-This needs `prettier-plugin-tailwindcss` in the project, which the [Install](#install) step covers.
-
-## Development Checks
-
-```bash
-npm ci
-npm test
-npm run lint
-npm run format:check
-npm run test:consumer -- npm
-```
-
-The consumer check packs the package, installs it outside the repository, and verifies all five public exports and CLI access. It checks a minimal install without optional plugins and a full install with React and Tailwind. It needs network access to install dependencies and removes its temporary projects afterward.
-
-Use `npm run test:consumer -- pnpm` or `npm run test:consumer -- yarn` to test pnpm or Yarn Classic. Install the corresponding package manager first. CI runs unit checks across Node 20.19, 22.13, 24, and 26, and consumer checks with npm, pnpm 10, and Yarn Classic on Node 24.
-
-## Publish an Update
-
-1. Commit your change, then run:
-
-   ```bash
-   npm version patch
-   ```
-
-   Use `patch` for a fix, `minor` for a new rule, or `major` for a change that flags existing code. The command runs the tests and the linter, bumps the version and pushes the commit and tag to GitHub. The tag starts a [GitHub Action](https://github.com/labnol/js-config/actions) that publishes the new version to npm within a few minutes.
-
-2. In each project, install the new version:
-
-   ```bash
-   npm install -D @labnol/js-config@latest
-   ```
+For package development checks and release instructions, see [CONTRIBUTING.md](CONTRIBUTING.md).
