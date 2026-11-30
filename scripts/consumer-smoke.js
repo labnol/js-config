@@ -95,7 +95,15 @@ try {
     );
     const installArgs = {
       npm: ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--legacy-peer-deps=false'],
-      pnpm: ['install', '--ignore-scripts', '--strict-peer-dependencies', '--store-dir', join(root, 'pnpm-store')],
+      // Each profile changes the temporary manifest, so its generated lockfile must be updated in CI too.
+      pnpm: [
+        'install',
+        '--no-frozen-lockfile',
+        '--ignore-scripts',
+        '--strict-peer-dependencies',
+        '--store-dir',
+        join(root, 'pnpm-store'),
+      ],
       // CI installs Yarn Classic; unlike modern Yarn it reports rather than rejects peer mismatches.
       yarn: ['install', '--ignore-scripts', '--non-interactive', '--cache-folder', join(root, 'yarn-cache')],
     };
