@@ -81,7 +81,11 @@ try {
   }
 
   for (const profile of ['minimal', 'full']) {
-    if (profile === 'full') Object.assign(dependencies, manifest.devDependencies);
+    if (profile === 'full') {
+      const { typescript, ...plugins } = manifest.devDependencies;
+      // npm and pnpm install the React plugin's TypeScript peer themselves; Yarn Classic does not.
+      Object.assign(dependencies, plugins, manager === 'yarn' && { typescript });
+    }
     await write(
       'package.json',
       JSON.stringify({
