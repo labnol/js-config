@@ -22,10 +22,10 @@ ESLint and Prettier are included.
 For a **React project**, also install the React plugins:
 
 ```bash
-npm install -D @eslint-react/eslint-plugin eslint-plugin-react-hooks eslint-plugin-react-refresh typescript
+npm install -D @eslint-react/eslint-plugin eslint-plugin-react-hooks eslint-plugin-react-refresh
 ```
 
-The React plugin needs TypeScript as a dependency even for JavaScript projects. This preset checks JavaScript and JSX; it does not add TypeScript (`.ts` or `.tsx`) linting.
+This preset checks JavaScript and JSX; it does not add TypeScript (`.ts` or `.tsx`) linting.
 
 <details>
 <summary>Using pnpm or Yarn?</summary>
@@ -40,7 +40,7 @@ pnpm add -D @labnol/js-config eslint@^10 prettier@^3
 yarn add -D @labnol/js-config eslint@^10 prettier@^3
 ```
 
-For React, install the extra plugins above with `pnpm add -D` or `yarn add -D` too.
+For React, install the extra plugins above with `pnpm add -D` or `yarn add -D` too. Yarn users must also add `typescript@~6.0`: the React plugin needs it (TypeScript 7 is not supported yet), and Yarn does not install missing peer dependencies the way npm and pnpm do.
 
 </details>
 
