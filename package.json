@@ -96,5 +96,5 @@
     "test:consumer": "node scripts/consumer-smoke.js"
   },
   "type": "module",
-  "version": "3.0.1"
+  "version": "3.0.2"
 }
